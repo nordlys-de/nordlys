@@ -17,6 +17,8 @@ layout = "auto"          # "auto", "ultrawide", "rails" or "peek" (shown on the 
 split = 0.6              # main pane's share in two-up (nordlys-comp)
 shelf_fps = 10           # redraw rate for shelf thumbnails (nordlys-comp)
 shelf = true             # false hides the left shelf rail; Super J still cycles windows
+shelf_width = 76         # px width of the left shelf rail, 44 to 140; narrower gives windows more room
+gap = 12                 # px between windows and the stage's edges, and between windows (nordlys-comp); 0 is flush
 
 # Space between the screen's edges and the panels on them.
 #   topbar  pixels from the top edge down to the top bar
@@ -52,6 +54,10 @@ seconds = 6
 [power]
 low_battery = 15
 
+# Preferred apps that aren't MIME-type handlers.
+# [apps]
+# terminal = "kitty"       # unset = kitty, else the first terminal installed
+
 # App groups: Super G, then the key. The first app takes the stage,
 # the rest wait on the shelf in order.
 #   open_in   "new-workspace" (an empty one) or "current"
@@ -61,7 +67,7 @@ low_battery = 15
 [[group]]
 name = "Nordlys dev"
 key = "d"
-apps = ["helix", "foot", "nautilus"]
+apps = ["helix", "kitty", "nautilus"]
 open_in = "new-workspace"
 dir = "~/code/nordlys"
 

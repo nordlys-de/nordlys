@@ -31,7 +31,8 @@ optdepends=(
     'grim: Super+Shift+S screenshots'
     'slurp: Super+Shift+S screenshots'
     'wl-clipboard: Super+Shift+S screenshots'
-    'foot: the terminal (Super+Enter)'
+    'kitty: the terminal (Super+Enter)'
+    'foot: fallback terminal'
     'qt6ct: Qt apps in the Nordlys palette'
     'adw-gtk-theme: GTK 3 apps in the Nordlys palette'
     'libnotify: a notice when Print saves a screenshot'
@@ -44,7 +45,8 @@ optdepends=(
     'mpv: the video and music player'
     'mpv-mpris: mpv in the bar (now playing)'
     'zathura-pdf-mupdf: the PDF and EPUB viewer'
-    'gnome-text-editor: the text editor (Super+E)'
+    'neovim: the text editor (Super+E, with LazyVim)'
+    'gnome-text-editor: fallback GUI text editor'
     'helix: the terminal editor in the "Nordlys dev" group'
     'btop: the system monitor (Ctrl+Shift+Esc)'
     'pavucontrol: per-app volume'
@@ -62,34 +64,47 @@ makedepends=(cargo git)
 provides=(nordlys)
 conflicts=(nordlys)
 backup=(etc/pam.d/nordlys)
-source=("nordlys::git+$url.git")
-sha256sums=(SKIP)
+source=(
+    "nordlys::git+$url.git"
+    "nordlys-core::git+https://github.com/nordlys-de/nordlys-core.git"
+    "nordlys-comp::git+https://github.com/nordlys-de/nordlys-comp.git"
+    "nordlys-shell::git+https://github.com/nordlys-de/nordlys-shell.git"
+    "nordlys-settings::git+https://github.com/nordlys-de/nordlys-settings.git"
+    "nordlys-theme::git+https://github.com/nordlys-de/nordlys-theme.git"
+)
+sha256sums=(SKIP SKIP SKIP SKIP SKIP SKIP)
 
 pkgver() {
     cd nordlys
-    printf '%s.r%s.g%s' \
-        "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)" \
+    printf '0.1.0.r%s.g%s' \
         "$(git rev-list --count HEAD)" \
         "$(git rev-parse --short=7 HEAD)"
 }
 
 prepare() {
-    cd nordlys
     export RUSTUP_TOOLCHAIN=stable
-    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+    local target
+    target="$(rustc -vV | sed -n 's/host: //p')"
+    for repo in nordlys-core nordlys-comp nordlys-shell nordlys-settings nordlys-theme; do
+        (cd "$repo" && cargo fetch --locked --target "$target")
+    done
 }
 
 build() {
-    cd nordlys
     export RUSTUP_TOOLCHAIN=stable
-    export CARGO_TARGET_DIR=target
-    cargo build --frozen --release -p nordlys-comp -p nordlys-shell -p nordlysctl -p nordlys-theme -p nordlys-settings
+    export CARGO_TARGET_DIR="$srcdir/nordlys/target"
+    (cd nordlys-core && cargo build --frozen --release -p nordlysctl)
+    for repo in nordlys-comp nordlys-shell nordlys-settings nordlys-theme; do
+        (cd "$repo" && cargo build --frozen --release)
+    done
 }
 
 check() {
-    cd nordlys
     export RUSTUP_TOOLCHAIN=stable
-    cargo test --frozen --release -p nordlys-comp -p nordlys-shell -p nordlysctl -p nordlys-theme -p nordlys-settings -p nordlys-config -p nordlys-stage
+    export CARGO_TARGET_DIR="$srcdir/nordlys/target"
+    for repo in nordlys-core nordlys-comp nordlys-shell nordlys-settings nordlys-theme; do
+        (cd "$repo" && cargo test --frozen --release)
+    done
 }
 
 package() {

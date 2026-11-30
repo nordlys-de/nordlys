@@ -257,6 +257,13 @@ class Dotfiles(unittest.TestCase):
     def test_helix_uses_the_generated_theme(self):
         self.assertEqual(tomllib.loads(read("dotfiles/helix/config.toml"))["theme"], "nordlys")
 
+    def test_kitty_takes_its_colours_from_the_generated_file(self):
+        lines = [
+            l for l in read("dotfiles/kitty/kitty.conf").splitlines()
+            if l and not l.startswith("#")
+        ]
+        self.assertEqual(lines[0], "include ~/.config/kitty/nordlys.conf")
+
     def test_foot_takes_its_colours_from_the_generated_file(self):
         lines = [
             l for l in read("dotfiles/foot/foot.ini").splitlines()

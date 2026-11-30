@@ -12,18 +12,18 @@ and the same keys work on every screen size, from ultrawide to laptop.
 > own on every connected screen ("Nordlys (own compositor)" at login),
 > which is new and less tried than the Hyprland one.
 
-## Crates
+## Repositories
 
-| Crate | What it is | State |
-|---|---|---|
-| `nordlys-stage` | The Stage layout model: bring, two-up, swap, shelf, close, one stage per workspace. Pure logic, no Wayland types. | Working, tested |
-| `nordlys-ipc` | JSON-lines protocol over `$XDG_RUNTIME_DIR/nordlys.sock`, versioned, with `subscribe` for live updates. | Working, tested |
-| `nordlys-config` | `nordlys.toml` (theme, stage, app groups) and the shared palette. | Working, tested |
-| `nordlys-theme` | Writes the palette for GTK 3/4 (libadwaita), qt6ct and the default apps, and their starting dotfiles. | Working |
-| `nordlysctl` | Command-line control: `nordlysctl two-up`, `nordlysctl group d`… | Working |
-| `nordlys-comp` | The compositor, on Smithay: real windows laid out by the Stage model, layer-shell for the shell, blur, shelf previews, session lock, X11 apps through xwayland-satellite. `--tty` drives the screen; nested in a window otherwise; `--headless` runs the model over IPC with no display. | Working nested; the TTY session is new |
-| `nordlys-shell` | Bar, launcher, shelves, notifications, lock screen, on iced and layer-shell. | Working on Hyprland |
-| `nordlys-settings` | The Settings app: the desktop's own options and the system's (network, Bluetooth, sound, screens, power, time, apps, services). | Working on Hyprland |
+Nordlys is split into independent component repositories under [`nordlys-de`](https://github.com/nordlys-de), with this repository (`nordlys`) holding the session files, installers, systemd units, packaging, and test VM:
+
+| Repository | What it is |
+|---|---|
+| [`nordlys-core`](https://github.com/nordlys-de/nordlys-core) | Shared libraries (`nordlys-config`, `nordlys-ipc`, `nordlys-stage`) and `nordlysctl`. |
+| [`nordlys-comp`](https://github.com/nordlys-de/nordlys-comp) | The Smithay Wayland compositor: native Stage layout, dual-kawase blur, shelf previews, session lock, XWayland. |
+| [`nordlys-shell`](https://github.com/nordlys-de/nordlys-shell) | Compositor-agnostic bar, launcher, shelves, notifications, OSD, and lock screen (`iced` + `wlr-layer-shell`). Plugs into `nordlys-comp`, Niri, Hyprland, or any generic Wayland compositor. |
+| [`nordlys-settings`](https://github.com/nordlys-de/nordlys-settings) | Graphical Settings app (desktop options + network, Bluetooth, sound, screens, power, time, apps, services). |
+| [`nordlys-theme`](https://github.com/nordlys-de/nordlys-theme) | Palette and dotfiles theme generator/watcher for GTK, Qt, foot, kitty, helix, mpv, zathura, btop, and fontconfig. |
+| [`nordlys`](https://github.com/nordlys-de/nordlys) | This repo: session launchers (`nordlys-session`), systemd user units, Hyprland/idle configs, SDDM theme, packaging, and `scripts/build-all.sh` / `scripts/install.sh`. |
 
 ## Install it
 
@@ -35,13 +35,13 @@ sudo pacman -S --needed rust git hyprland hypridle swaybg hyprpolkitagent \
     xdg-desktop-portal-hyprland inter-font ttf-jetbrains-mono \
     wireplumber playerctl networkmanager bluez-utils brightnessctl \
     power-profiles-daemon \
-    grim slurp wl-clipboard foot \
+    grim slurp wl-clipboard kitty \
     xdg-desktop-portal-gtk xdg-user-dirs dconf adw-gtk-theme libnotify \
     nautilus gvfs ffmpegthumbnailer imv mpv mpv-mpris zathura-pdf-mupdf \
-    gnome-text-editor helix btop pavucontrol file-roller \
+    neovim gnome-text-editor helix btop pavucontrol file-roller \
     gnome-keyring libsecret seahorse wf-recorder cliphist
 git clone https://github.com/nordlys-de/nordlys && cd nordlys
-cargo build --release
+scripts/build-all.sh               # clones & builds all component repos into ./target/release
 sudo scripts/install.sh            # into /usr/local; --uninstall removes it
 nordlys-shell lock --check         # make sure the lock screen takes your password
 ```
@@ -368,13 +368,13 @@ installs them; with the package they're optional dependencies.
 
 | For | App | Opens with |
 |---|---|---|
-| Terminal | foot | Super+Enter |
+| Terminal | kitty | Super+Enter |
 | Files | Nautilus (with gvfs and video thumbnails) | Super+N, folders |
-| Text | GNOME Text Editor; Helix in the terminal | Super+E, text and code, `nordlys.toml` |
+| Text | Neovim (LazyVim); GNOME Text Editor as fallback | Super+E, text and code, `nordlys.toml` |
 | Images | imv (Loupe if that's what you have) | images |
 | Video and music | mpv, with mpv-mpris for the bar's now-playing chip | video, audio, streams |
 | PDF and EPUB | zathura with the mupdf plugin | documents |
-| System monitor | btop in foot | Ctrl+Shift+Esc |
+| System monitor | btop in kitty | Ctrl+Shift+Esc |
 | Volume per app | pavucontrol | from the launcher |
 | Archives | File Roller | zip, tar, 7z, rar |
 | Web | Firefox, else Chromium | Super+B, links |
@@ -388,7 +388,7 @@ picture-in-picture float over the stage instead of taking it.
 overwrites your own work:
 
 - **Palette files with Nordlys names**, rewritten on every run:
-  `foot/nordlys.ini`, `mpv/nordlys.conf`, `zathura/nordlys`,
+  `kitty/nordlys.conf`, `foot/nordlys.ini`, `mpv/nordlys.conf`, `zathura/nordlys`,
   `helix/themes/nordlys.toml`, `btop/themes/nordlys.theme` and
   `qt6ct/colors/nordlys.conf`. Each app's own config includes or names them.
   The GTK 3 themes `Nordlys` and `Nordlys-dark` go into
@@ -398,12 +398,14 @@ overwrites your own work:
   `qt6ct/qt6ct.conf` and `imv/config`. They're rewritten while their first
   lines say "Generated by nordlys-theme"; delete that line to keep your
   changes.
-- **Starting dotfiles** from [`dotfiles/`](dotfiles): `foot.ini`, `mpv.conf`
+- **Starting dotfiles** from [`dotfiles/`](dotfiles): `kitty.conf` (with
+  `theme-overrides.py`), `foot.ini`, `mpv.conf`
   and `input.conf`, `zathurarc`, Helix's `config.toml`, `btop.conf` and a
   fontconfig file that makes Inter and JetBrains Mono the default sans and
   monospace. Written once, when missing, then yours. If you already had
   one, `nordlys-theme` tells you the line to add for the Nordlys colours
-  (`include=~/.config/foot/nordlys.ini`, `include="~~/nordlys.conf"`,
+  (`include ~/.config/kitty/nordlys.conf`, `include=~/.config/foot/nordlys.ini`,
+  `include="~~/nordlys.conf"`,
   `include nordlys`, `theme = "nordlys"`, `color_theme = "nordlys"`).
 
 libadwaita apps (Nautilus, Text Editor, Loupe) take dark or light from
@@ -417,7 +419,7 @@ When you change the mode or the accent, open apps follow as far as their
 toolkit lets them. GTK 3 apps take the new theme straight away.
 libadwaita and GTK 4 apps switch between dark and light straight away,
 and take a new accent when they next start, because GTK reads
-`gtk-4.0/gtk.css` only once. Qt, foot, Helix, btop and the rest read
+`gtk-4.0/gtk.css` only once. Qt, kitty, foot, Helix, btop and the rest read
 their files when they start.
 
 After changing `mode` or `accent`, run `nordlys-theme` (or log in again).
@@ -459,9 +461,12 @@ runs just one.
 The Nordlys session starts it and has Hyprland blur it (layer namespace
 `nordlys-bar`).
 
-Where there's an Intel GPU, the bar, shelf, close button and
-notifications load only its Vulkan driver, which saves memory on laptops
-that also have an NVIDIA one. Apps they start don't inherit this. Set
+Where every connected screen is on an Intel GPU, the bar, shelf, close
+button and notifications load only its Vulkan driver, which saves memory
+on laptops that also have an NVIDIA one. With a screen on the other GPU
+(often the HDMI port) they pick as any app would: drawn on Intel, they
+showed up there as black bars. This is checked when each one starts. Apps
+they start don't inherit the restriction. Set
 `NORDLYS_SHELL_GPU=auto` to turn it off.
 
 ### The tray

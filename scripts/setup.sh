@@ -47,11 +47,11 @@ packages="base-devel git pkgconf pam libxkbcommon wayland mesa libinput seatd li
     hyprland hypridle swaybg hyprpolkitagent xdg-desktop-portal-hyprland
     inter-font ttf-jetbrains-mono noto-fonts pipewire pipewire-pulse wireplumber
     playerctl networkmanager bluez-utils brightnessctl grim slurp wl-clipboard
-    foot libnotify qt6ct xdg-utils
+    kitty libnotify qt6ct xdg-utils
     xdg-desktop-portal-gtk xdg-user-dirs gsettings-desktop-schemas dconf
     adw-gtk-theme adwaita-icon-theme noto-fonts-emoji
     nautilus gvfs ffmpegthumbnailer imv mpv mpv-mpris
-    zathura zathura-pdf-mupdf gnome-text-editor helix btop
+    zathura zathura-pdf-mupdf neovim gnome-text-editor helix btop
     pavucontrol file-roller
     gnome-keyring libsecret seahorse wf-recorder cliphist"
 # A rustup or distro toolchain that's already here is fine.

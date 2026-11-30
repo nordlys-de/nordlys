@@ -5,7 +5,7 @@
 
 # The user services (shell, notifications, wallpaper, idle) need the
 # session's environment, so import it before starting them.
-vars="WAYLAND_DISPLAY DISPLAY NORDLYS_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP"
+vars="WAYLAND_DISPLAY DISPLAY NORDLYS_SOCKET NIRI_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP"
 vars="$vars NORDLYS_DATA NORDLYS_IDLE PATH XDG_CONFIG_DIRS QT_QPA_PLATFORMTHEME SSH_AUTH_SOCK"
 if command -v systemctl >/dev/null && systemctl --user cat nordlys-session.target >/dev/null 2>&1; then
     dbus-update-activation-environment --systemd $vars 2>/dev/null \
@@ -14,7 +14,7 @@ if command -v systemctl >/dev/null && systemctl --user cat nordlys-session.targe
 else
     # No systemd user session: start the pieces by hand (no restarts).
     command -v cliphist >/dev/null && wl-paste --watch cliphist store &
-    for piece in notify bar shelf close-button; do
+    for piece in notify bar shelf; do
         nordlys-shell "$piece" &
     done
     command -v swaybg >/dev/null && swaybg -m fill -i "${NORDLYS_DATA:-/usr/share/nordlys}/wallpaper.jpg" &

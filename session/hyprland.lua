@@ -16,11 +16,15 @@ local home = os.getenv("HOME") or ""
 local function first_of(list)
     return "sh -c 'for p in " .. list .. "; do command -v \"$p\" >/dev/null && exec \"$p\"; done'"
 end
-local terminal = first_of('"$TERMINAL" foot kitty alacritty ghostty wezterm konsole gnome-terminal')
-local editor   = first_of('"$NORDLYS_EDITOR" gnome-text-editor kate code zeditor codium mousepad')
+local nordlys_term = "\"$(grep -m1 ^terminal \"${XDG_CONFIG_HOME:-$HOME/.config}/nordlys/nordlys.toml\" 2>/dev/null | cut -d\\\" -f2)\""
+local terminal = first_of('"$TERMINAL" ' .. nordlys_term .. ' kitty foot alacritty ghostty wezterm konsole gnome-terminal')
+local editor   = "sh -c '[ -n \"$NORDLYS_EDITOR\" ] && command -v \"$NORDLYS_EDITOR\" >/dev/null && exec \"$NORDLYS_EDITOR\"; "
+    .. "command -v nvim >/dev/null && { for t in \"$TERMINAL\" " .. nordlys_term .. " kitty foot alacritty ghostty wezterm konsole gnome-terminal; do "
+    .. "command -v \"$t\" >/dev/null && exec \"$t\" -e nvim; done; }; "
+    .. "for p in gnome-text-editor kate code zeditor codium mousepad; do command -v \"$p\" >/dev/null && exec \"$p\"; done'"
 local files    = first_of('"$NORDLYS_FILES" nautilus thunar nemo dolphin pcmanfm-qt')
 local browser  = first_of('"$BROWSER" firefox chromium zen-browser librewolf brave google-chrome-stable')
-local monitor  = "sh -c 'command -v btop >/dev/null && exec foot -a btop -T \"System monitor\" btop; exec gnome-system-monitor'"
+local monitor  = "sh -c 'command -v btop >/dev/null && { command -v kitty >/dev/null && exec kitty --class btop -T \"System monitor\" btop; command -v foot >/dev/null && exec foot -a btop -T \"System monitor\" btop; }; exec gnome-system-monitor'"
 
 -- Screenshots: Super+Shift+S copies a region, Print saves the whole screen
 -- to ~/Pictures/Screenshots (and copies it), Shift+Print saves a region.
@@ -62,6 +66,7 @@ local by_hand = table.concat({
     "nordlys-shell notify &",
     "nordlys-shell &",
     "nordlys-shell shelf &",
+    "nordlys-shell stage &",
     "nordlys-shell close-button &",
     "swaybg -m " .. wallpaper_mode .. " -i '" .. wallpaper .. "' &",
     "hypridle -c '" .. idle .. "' &",
@@ -263,11 +268,17 @@ if repo then
     end
 end
 
--- Is nordlys-comp running? (Its socket is there.)
+-- Is nordlys-comp or nordlys-shell stage running?
 local function comp_running()
-    local sock = io.open((os.getenv("XDG_RUNTIME_DIR") or "/tmp") .. "/nordlys.sock", "r")
-    if sock then sock:close() end
-    return sock ~= nil
+    local dir = os.getenv("XDG_RUNTIME_DIR") or "/tmp"
+    for _, name in ipairs({ "/nordlys.sock", "/nordlys-stage.sock" }) do
+        local sock = io.open(dir .. name, "r")
+        if sock then
+            sock:close()
+            return true
+        end
+    end
+    return false
 end
 
 -- Stage. Monocle shows only the focused window, so bringing a window to
@@ -306,6 +317,10 @@ bind_stage("J",   "cycle",         nordlys_stage.cycle,         "Cycle through t
 bind_stage("T",   "two-up",        nordlys_stage.two_up,        "Two-up (tiled view) on or off")
 bind_stage("Tab", "swap",          nordlys_stage.swap,          "Swap main and side")
 bind_stage("S",   "send-to-shelf", nordlys_stage.send_to_shelf, "Send to shelf")
+bind_stage("Z",   "undo",          nordlys_stage.previous,      "Undo last stage change")
+for i = 1, 9 do
+    bind_stage("ALT + " .. i, "slot " .. i, nordlys_stage.previous, "Bring shelf slot " .. i)
+end
 
 -- Shelves and groups
 hl.bind(key("G"), run("nordlys-shell launcher --query '>'"), { desc = "App groups" })
@@ -334,11 +349,16 @@ hl.bind(key("B"),             run(browser),                                { des
 hl.bind("CTRL + SHIFT + ESCAPE", run(monitor),                             { desc = "System monitor" })
 hl.bind(key("comma"),         run(first_of(settings) .. " || xdg-open '" .. conf .. "/nordlys.toml'"), { desc = "Settings" })
 hl.bind(key("SHIFT + S"),     run("sh -c 'grim -g \"$(slurp)\" - | wl-copy'"), { desc = "Screenshot to clipboard" })
+hl.bind(key("SHIFT + A"),     run("sh -c 'command -v satty >/dev/null && grim -g \"$(slurp)\" - | satty -f - || grim -g \"$(slurp)\" - | wl-copy'"), { desc = "Annotate screenshot" })
+hl.bind(key("SHIFT + C"),     run("hyprpicker -a"),                           { desc = "Color picker" })
+hl.bind(key("CTRL + SPACE"),  run("nordlys-shell wallpaper-next"),            { desc = "Next wallpaper" })
+hl.bind(key("ALT + SPACE"),   run("hyprctl switchxkblayout all next"),        { desc = "Next keyboard layout" })
 -- Screen recording to ~/Videos/Recordings; the same key stops it.
 hl.bind(key("R"),             run("nordlys-record region"),                { desc = "Record a region" })
 hl.bind(key("SHIFT + R"),     run("nordlys-record screen"),                { desc = "Record the screen" })
 hl.bind(key("V"),             run("nordlys-shell launcher --query '# '"),  { desc = "Clipboard history" })
 hl.bind(key("F1"),            run("nordlys-shell welcome"),                { desc = "Welcome and keys" })
+hl.bind(key("W"),             run("nordlys-shell overview"),               { desc = "Workspace overview" })
 hl.bind("Print",              run(screenshot(false)),                      { desc = "Save a screenshot" })
 hl.bind("SHIFT + Print",      run(screenshot(true)),                       { desc = "Save a screenshot of a region" })
 hl.bind(key("ESCAPE"),        run("nordlys-shell lock"),                   { desc = "Lock" })

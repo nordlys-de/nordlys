@@ -149,6 +149,13 @@ class Commands(Sandbox):
         self.fake("alacritty")
         self.run_command(command)
         self.assertEqual(self.calls(), ["kitty "])
+        self.fake("foot")
+        self.real("grep", "cut")
+        cfg = self.home / ".config/nordlys"
+        cfg.mkdir(parents=True, exist_ok=True)
+        (cfg / "nordlys.toml").write_text('[apps]\nterminal = "foot"\n')
+        self.run_command(command)
+        self.assertEqual(self.calls(), ["foot "])
         self.fake("myterm")
         self.run_command(command, TERMINAL="myterm")
         self.assertEqual(self.calls(), ["myterm "])
@@ -158,6 +165,13 @@ class Commands(Sandbox):
         self.fake("kate")
         self.run_command(command)
         self.assertEqual(self.calls(), ["kate "])
+        self.fake("nvim")
+        self.fake("kitty")
+        self.run_command(command)
+        self.assertEqual(self.calls(), ["kitty -e nvim"])
+        self.fake("myed")
+        self.run_command(command, NORDLYS_EDITOR="myed")
+        self.assertEqual(self.calls(), ["myed "])
 
     def screenshot_fakes(self):
         self.real("mkdir", "date")

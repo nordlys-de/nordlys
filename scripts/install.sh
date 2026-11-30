@@ -18,10 +18,12 @@ prefix=/usr/local
 destdir=
 uninstall=
 vm_guest=
+bin_dir=
 while [ $# -gt 0 ]; do
     case $1 in
         --prefix) prefix=$2; shift ;;
         --destdir) destdir=$2; shift ;;
+        --bin-dir) bin_dir=$2; shift ;;
         --uninstall) uninstall=1 ;;
         --vm-guest) vm_guest=1 ;;
         -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -69,7 +71,7 @@ sddm_session_dir() {
 }
 
 if [ -n "$uninstall" ]; then
-    for b in $bins nordlys-session nordlys-record nordlys-vm-agent; do rm -fv "$bin/$b"; done
+    for b in $bins nordlys-session nordlys-record nordlys-update nordlys-vm-agent; do rm -fv "$bin/$b"; done
     rm -rfv "$destdir/usr/share/sddm/themes/nordlys"
     rm -fv "$destdir/etc/udev/rules.d/70-nordlys-vm.rules"
     rm -rfv "$data"
@@ -88,17 +90,34 @@ if [ -n "$uninstall" ]; then
     exit 0
 fi
 
-release="$root/target/release"
+parent=$(dirname "$root")
+find_bin() {
+    b=$1
+    repo=$b
+    [ "$b" = nordlysctl ] && repo=nordlys-core
+    for candidate in \
+        "${bin_dir:+$bin_dir/$b}" \
+        "$root/target/release/$b" \
+        "$parent/$repo/target/release/$b"; do
+        if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+            echo "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
 for b in $bins; do
-    if [ ! -x "$release/$b" ]; then
-        echo "install.sh: $release/$b is missing; run cargo build --release first" >&2
+    if ! find_bin "$b" >/dev/null; then
+        echo "install.sh: $b is missing; run scripts/build-all.sh first (or pass --bin-dir)" >&2
         exit 1
     fi
 done
 
 install -d "$bin" "$data" "$data/xdg" "$sessions" "$pam"
-for b in $bins; do install -m755 "$release/$b" "$bin/$b"; done
-install -m755 "$root/session/nordlys-session" "$root/session/nordlys-record" "$bin/"
+for b in $bins; do install -m755 "$(find_bin "$b")" "$bin/$b"; done
+install -m755 "$root/session/nordlys-session" "$root/session/nordlys-record" "$root/scripts/update.sh" "$bin/"
+mv -f "$bin/update.sh" "$bin/nordlys-update"
 install -m644 "$root/session/hyprland.lua" "$root/session/hypridle.conf" \
     "$root/session/wallpaper.jpg" "$data/"
 install -m755 "$root/session/nordlys-autostart" "$data/"
@@ -112,7 +131,11 @@ install -d "$portals"
 install -m644 "$root/session/xdg-desktop-portal/nordlys-portals.conf" "$portals/"
 # Settings in app launchers.
 install -d "$apps"
-install -m644 "$root/crates/nordlys-settings/nordlys-settings.desktop" "$apps/"
+if [ -f "$parent/nordlys-settings/nordlys-settings.desktop" ]; then
+    install -m644 "$parent/nordlys-settings/nordlys-settings.desktop" "$apps/"
+else
+    install -m644 "$root/session/xdg/nordlys-settings.desktop" "$apps/"
+fi
 # User services that keep the shell running (restarted if they crash).
 install -d "$units"
 for u in "$root"/session/systemd/*; do
