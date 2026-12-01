@@ -349,7 +349,6 @@ hl.bind(key("B"),             run(browser),                                { des
 hl.bind("CTRL + SHIFT + ESCAPE", run(monitor),                             { desc = "System monitor" })
 hl.bind(key("comma"),         run(first_of(settings) .. " || xdg-open '" .. conf .. "/nordlys.toml'"), { desc = "Settings" })
 hl.bind(key("SHIFT + S"),     run("sh -c 'grim -g \"$(slurp)\" - | wl-copy'"), { desc = "Screenshot to clipboard" })
-hl.bind(key("SHIFT + A"),     run("sh -c 'command -v satty >/dev/null && grim -g \"$(slurp)\" - | satty -f - || grim -g \"$(slurp)\" - | wl-copy'"), { desc = "Annotate screenshot" })
 hl.bind(key("SHIFT + C"),     run("hyprpicker -a"),                           { desc = "Color picker" })
 hl.bind(key("CTRL + SPACE"),  run("nordlys-shell wallpaper-next"),            { desc = "Next wallpaper" })
 hl.bind(key("ALT + SPACE"),   run("hyprctl switchxkblayout all next"),        { desc = "Next keyboard layout" })

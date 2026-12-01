@@ -5,7 +5,12 @@
 # compositor; on Hyprland the session's hyprland.lua decides those.
 
 [theme]
-mode = "dark"            # "dark" or "light"
+mode = "dark"            # "dark" or "light" (used when schedule = "manual")
+schedule = "manual"      # "manual", "schedule" (fixed times), or "location" (sunrise/sunset)
+light_at = "07:00"       # HH:MM local time when schedule = "schedule"
+dark_at = "19:00"        # HH:MM local time when schedule = "schedule"
+# latitude = 59.91       # degrees north (-90..90) for schedule = "location"; unset = system time zone
+# longitude = 10.75      # degrees east (-180..180) for schedule = "location"; unset = system time zone
 # accent = "#8AB4FF"     # unset = the mode's own accent
 blur = 24                # px, 0 turns blur off (nordlys-comp)
 reduce_transparency = false  # solid surfaces instead of glass (nordlys-comp)

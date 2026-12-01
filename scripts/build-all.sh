@@ -38,7 +38,10 @@ echo "==> Building nordlysctl (nordlys-core)"
 
 for repo in nordlys-comp nordlys-shell nordlys-settings nordlys-theme; do
     echo "==> Building $repo"
-    (cd "$parent/$repo" && cargo build --release)
+    (cd "$parent/$repo" && cargo build --release \
+        --config "patch.\"https://github.com/nordlys-de/nordlys-core.git\".nordlys-config.path=\"$parent/nordlys-core/crates/nordlys-config\"" \
+        --config "patch.\"https://github.com/nordlys-de/nordlys-core.git\".nordlys-ipc.path=\"$parent/nordlys-core/crates/nordlys-ipc\"" \
+        --config "patch.\"https://github.com/nordlys-de/nordlys-core.git\".nordlys-stage.path=\"$parent/nordlys-core/crates/nordlys-stage\"")
 done
 
 echo "All binaries built in $CARGO_TARGET_DIR/release"

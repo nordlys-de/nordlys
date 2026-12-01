@@ -17,6 +17,9 @@ class Setup(Sandbox):
     def setUp(self):
         super().setUp()
         self.repo = self.tree("scripts/setup.sh")
+        build_all = self.repo / "scripts/build-all.sh"
+        build_all.write_text('#!/bin/sh\necho "build-all" >> "$NORDLYS_TEST_LOG"\ncargo build --release\n')
+        build_all.chmod(0o755)
         script = self.repo / "scripts/setup.sh"
         text = script.read_text()
         self.etc = self.tmp / "etc"
@@ -105,12 +108,7 @@ class Setup(Sandbox):
         self.assertEqual(len(packages), len(set(packages)), "no package listed twice")
         self.assertNotIn("rust", packages, "cargo is already there")
         self.assertNotIn("python", packages)
-        self.assertIn(
-            "cargo build --release --locked -p nordlys-comp -p nordlys-shell "
-            "-p nordlysctl -p nordlys-theme -p nordlys-settings",
-            self.calls(),
-        )
-        self.assertIn(f"cargo-in {self.repo.resolve()}", self.calls())
+        self.assertIn("build-all", self.calls())
         self.assertEqual(self.sudo_calls()[1], f"{self.repo.resolve()}/scripts/install.sh")
         self.assertIn("nordlys-shell lock --check", result.stdout)
         self.assertNotIn("shared clipboard", result.stdout)

@@ -64,7 +64,7 @@ say "Installing dependencies"
 sudo pacman -Syu --needed $packages
 
 say "Building Nordlys (a few minutes the first time)"
-(cd "$root" && cargo build --release --locked -p nordlys-comp -p nordlys-shell -p nordlysctl -p nordlys-theme -p nordlys-settings)
+sh "$root/scripts/build-all.sh"
 
 say "Installing"
 if [ "$vm_guest" = yes ]; then
